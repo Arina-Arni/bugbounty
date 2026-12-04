@@ -1,0 +1,134 @@
+// Prepared snippets for the demo. Each one hides several real, common bugs.
+
+export const SAMPLES = [
+  {
+    id: 'cart',
+    language: 'javascript',
+    name: 'Shopping cart',
+    blurb: 'Typo, null access, async forEach, loose equality',
+    code: `// Shopping cart: add up the order and show the total
+function getCartTotal(items) {
+  let total = 0;
+  const discount = 0.1;
+  for (var i = 0; i < items.length; i++) {
+    total += items[i].price * items[i].qty;
+  }
+  if (total == 0) {
+    console.log("Cart is empty");
+  }
+  return totl;
+}
+
+function showTotal(items) {
+  const label = document.querySelector("#cart-total");
+  label.textContent = "Total: $" + getCartTotal(items).toFixed(2);
+}
+
+async function saveOrders(orders) {
+  orders.forEach(async (order) => {
+    await fetch("/api/orders", { method: "POST", body: JSON.stringify(order) });
+  });
+}
+
+if (typeof showTotal === "fuction") {
+  showTotal([{ price: 10, qty: 2 }]);
+}
+`,
+  },
+  {
+    id: 'api',
+    language: 'javascript',
+    name: 'User API',
+    blurb: 'Missing await, assignment in if, duplicate key, dead code',
+    code: `// Load a user from the API and find the admin
+async function loadUser(id) {
+  const res = await fetch(\`/api/users/\${id}\`);
+  const data = res.json();
+  if (data.age = 18) {
+    return { name: data.name, name: data.fullName };
+  }
+  return data;
+  console.log("loaded", id);
+}
+
+function findAdmin(users) {
+  const admin = users.find((u) => u.role === "admin");
+  return admin.email;
+}
+
+const ids = [1, 2, 3];
+const names = ids.map((id) => {
+  loadUser(id);
+});
+
+try {
+  JSON.parse(localStorage.getItem("settings"));
+} catch (err) {}
+`,
+  },
+  {
+    id: 'python',
+    language: 'python',
+    name: 'Python helpers',
+    blurb: 'Mutable default, None access, bare except, is vs ==',
+    code: `# Small helpers for a shop backend
+import os
+import json
+import re
+
+def add_item(item, cart=[]):
+    cart.append(item)
+    return cart
+
+def parse_price(text):
+    match = re.search(r"\\$(\\d+)", text)
+    return int(match.group(1))
+
+def load_config(path):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except:
+        pass
+
+def greet(user):
+    if user == None:
+        print("no user")
+        return
+    if user.role is "admin":
+        print("Welcome back {user.name}")
+    list = [user.name, user.email]
+    return list
+`,
+  },
+];
+
+/** A partly fixed version of the cart sample, with one new bug, for the Compare page. */
+export const COMPARE_AFTER = `// Shopping cart: add up the order and show the total
+function getCartTotal(items) {
+  let total = 0;
+  for (let i = 0; i < items.length; i++) {
+    total += items[i].price * items[i].qty;
+  }
+  if (total === 0) {
+    console.log("Cart is empty");
+  }
+  return total;
+}
+
+function showTotal(items) {
+  const label = document.querySelector("#cart-total");
+  if (label) label.textContent = "Total: $" + getCartTotal(items).toFixed(2);
+}
+
+async function saveOrders(orders) {
+  for (const order of orders) {
+    const res = fetch("/api/orders", { method: "POST", body: JSON.stringify(order) });
+    console.log(res.status);
+  }
+}
+
+if (typeof showTotal === "function") {
+  showTotal([{ price: 10, qty: 2 }]);
+}
+`;
