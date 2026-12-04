@@ -29,28 +29,28 @@ export function Rich({ text }) {
   return parts.map((p, i) => (p.startsWith('`') && p.endsWith('`') && p.length > 1 ? <code key={i}>{p.slice(1, -1)}</code> : p));
 }
 
-const GRADE_COLOR = { A: '#34d399', B: '#a3e635', C: '#fbbf24', D: '#fb923c', F: '#f87171' };
+// grade colors come from the theme (styles.css: --grade-a … --grade-f)
+const GRADE_COLOR = { A: 'var(--grade-a)', B: 'var(--grade-b)', C: 'var(--grade-c)', D: 'var(--grade-d)', F: 'var(--grade-f)' };
 
 export function ScoreRing({ score, grade, size = 76, stroke = 7, label = true }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
-  const color = GRADE_COLOR[grade] || '#8b5cf6';
+  const color = GRADE_COLOR[grade] || 'var(--accent)';
   return (
     <div className="score-ring" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" style={{ stroke: 'rgba(var(--ink), 0.07)' }} strokeWidth={stroke} />
         <circle
           cx={size / 2}
           cy={size / 2}
           r={r}
           fill="none"
-          stroke={color}
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={c * (1 - score / 100)}
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
-          style={{ transition: 'stroke-dashoffset .6s ease, stroke .3s' }}
+          style={{ stroke: color, transition: 'stroke-dashoffset .6s ease, stroke .3s' }}
         />
       </svg>
       <div className="score-ring-inner">

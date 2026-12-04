@@ -7,8 +7,8 @@ import { basicSetup } from 'codemirror';
 import { javascript } from '@codemirror/lang-javascript';
 import { python } from '@codemirror/lang-python';
 import { setDiagnostics, lintGutter } from '@codemirror/lint';
-import { syntaxHighlighting } from '@codemirror/language';
-import { oneDarkHighlightStyle } from '@codemirror/theme-one-dark';
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { tags as t } from '@lezer/highlight';
 
 const flashLine = StateEffect.define();
 const flashField = StateField.define({
@@ -25,34 +25,54 @@ const flashField = StateField.define({
   provide: (f) => EditorView.decorations.from(f),
 });
 
-const theme = EditorView.theme(
-  {
-    '&': { height: '100%', fontSize: '13.5px', backgroundColor: 'transparent', color: '#d7dae6' },
-    '.cm-scroller': { fontFamily: "'JetBrains Mono Variable', ui-monospace, monospace", lineHeight: '1.7' },
-    '.cm-content': { padding: '14px 0', caretColor: '#c4b5fd' },
-    '.cm-cursor': { borderLeftColor: '#c4b5fd', borderLeftWidth: '2px' },
-    '.cm-gutters': { backgroundColor: 'transparent', border: 'none', color: '#4b5068' },
-    '.cm-lineNumbers .cm-gutterElement': { padding: '0 10px 0 14px', minWidth: '40px' },
-    '.cm-activeLine': { backgroundColor: 'rgba(255,255,255,0.025)' },
-    '.cm-activeLineGutter': { backgroundColor: 'transparent', color: '#a6abc4' },
-    '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': { backgroundColor: 'rgba(139,92,246,0.28) !important' },
-    '.cm-matchingBracket': { backgroundColor: 'rgba(139,92,246,0.25)', outline: 'none' },
-    '.cm-foldGutter .cm-gutterElement': { color: '#3d4157' },
-    '.cm-tooltip': { backgroundColor: '#1a1d28', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', overflow: 'hidden' },
-    '.cm-tooltip-lint': { padding: '0' },
-    '.cm-diagnostic': { padding: '8px 12px', fontFamily: "'Inter Variable', system-ui, sans-serif", fontSize: '12.5px', borderLeftWidth: '3px' },
-    '.cm-diagnostic-error': { borderLeftColor: '#f87171' },
-    '.cm-diagnostic-warning': { borderLeftColor: '#fbbf24' },
-    '.cm-diagnostic-info': { borderLeftColor: '#60a5fa' },
-    '.cm-lintRange-error': { backgroundImage: 'none', textDecoration: 'underline wavy #f87171', textUnderlineOffset: '3px' },
-    '.cm-lintRange-warning': { backgroundImage: 'none', textDecoration: 'underline wavy #fbbf24', textUnderlineOffset: '3px' },
-    '.cm-lintRange-info': { backgroundImage: 'none', textDecoration: 'underline dotted #60a5fa', textUnderlineOffset: '3px' },
-    '.cm-placeholder': { color: '#4b5068', fontStyle: 'normal' },
-    '.cm-panels': { backgroundColor: '#14161f', color: '#d7dae6' },
-    '.cm-searchMatch': { backgroundColor: 'rgba(251,191,36,0.25)' },
-  },
-  { dark: true },
-);
+// Colors are CSS variables from styles.css, so the editor follows the light/dark theme without a rebuild.
+const theme = EditorView.theme({
+  '&': { height: '100%', fontSize: '13.5px', backgroundColor: 'transparent', color: 'var(--syn-text)' },
+  '.cm-scroller': { fontFamily: "'JetBrains Mono Variable', ui-monospace, monospace", lineHeight: '1.7' },
+  '.cm-content': { padding: '14px 0', caretColor: 'var(--accent-line)' },
+  '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--accent-line)', borderLeftWidth: '2px' },
+  '.cm-gutters': { backgroundColor: 'transparent', border: 'none', color: 'var(--faint)' },
+  '.cm-lineNumbers .cm-gutterElement': { padding: '0 10px 0 14px', minWidth: '40px' },
+  '.cm-activeLine': { backgroundColor: 'rgba(var(--ink), 0.03)' },
+  '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--text-2)' },
+  '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': { backgroundColor: 'rgba(139,92,246,0.24) !important' },
+  '.cm-matchingBracket': { backgroundColor: 'rgba(139,92,246,0.2)', outline: 'none' },
+  '.cm-foldGutter .cm-gutterElement': { color: 'var(--faint)' },
+  '.cm-tooltip': { backgroundColor: 'var(--surface-2)', color: 'var(--text)', border: '1px solid var(--border-2)', borderRadius: '10px', overflow: 'hidden' },
+  '.cm-tooltip-lint': { padding: '0' },
+  '.cm-diagnostic': { padding: '8px 12px', fontFamily: "'Inter Variable', system-ui, sans-serif", fontSize: '12.5px', borderLeftWidth: '3px' },
+  '.cm-diagnostic-error': { borderLeftColor: 'var(--error)' },
+  '.cm-diagnostic-warning': { borderLeftColor: 'var(--warning)' },
+  '.cm-diagnostic-info': { borderLeftColor: 'var(--info)' },
+  '.cm-lintRange-error': { backgroundImage: 'none', textDecoration: 'underline wavy var(--error)', textUnderlineOffset: '3px' },
+  '.cm-lintRange-warning': { backgroundImage: 'none', textDecoration: 'underline wavy var(--warning)', textUnderlineOffset: '3px' },
+  '.cm-lintRange-info': { backgroundImage: 'none', textDecoration: 'underline dotted var(--info)', textUnderlineOffset: '3px' },
+  '.cm-placeholder': { color: 'var(--faint)', fontStyle: 'normal' },
+  '.cm-panels': { backgroundColor: 'var(--surface-2)', color: 'var(--text)' },
+  '.cm-searchMatch': { backgroundColor: 'rgba(251,191,36,0.25)' },
+});
+
+// Same structure as One Dark's highlight style, with theme variables for the colors.
+const highlight = HighlightStyle.define([
+  { tag: t.keyword, color: 'var(--syn-keyword)' },
+  { tag: [t.name, t.deleted, t.character, t.propertyName, t.macroName], color: 'var(--syn-name)' },
+  { tag: [t.function(t.variableName), t.labelName], color: 'var(--syn-fn)' },
+  { tag: [t.color, t.constant(t.name), t.standard(t.name)], color: 'var(--syn-const)' },
+  { tag: [t.definition(t.name), t.separator], color: 'var(--syn-text)' },
+  { tag: [t.typeName, t.className, t.number, t.changed, t.annotation, t.modifier, t.self, t.namespace], color: 'var(--syn-num)' },
+  { tag: [t.operator, t.operatorKeyword, t.url, t.escape, t.regexp, t.link, t.special(t.string)], color: 'var(--syn-op)' },
+  { tag: [t.meta, t.comment], color: 'var(--syn-comment)', fontStyle: 'italic' },
+  { tag: t.strong, fontWeight: 'bold' },
+  { tag: t.emphasis, fontStyle: 'italic' },
+  { tag: t.strikethrough, textDecoration: 'line-through' },
+  { tag: t.link, color: 'var(--syn-comment)', textDecoration: 'underline' },
+  { tag: t.heading, fontWeight: 'bold', color: 'var(--syn-name)' },
+  { tag: [t.atom, t.bool, t.special(t.variableName)], color: 'var(--syn-const)' },
+  { tag: [t.processingInstruction, t.string, t.inserted], color: 'var(--syn-str)' },
+  { tag: t.invalid, color: 'var(--error)' },
+]);
+
+const isDark = () => document.documentElement.dataset.theme !== 'light';
 
 const langExt = (language) => (language === 'python' ? python() : javascript({ jsx: true }));
 
@@ -80,6 +100,7 @@ export default function CodeEditor({ value, onChange, language = 'javascript', f
   const view = useRef(null);
   const lang = useRef(new Compartment());
   const ro = useRef(new Compartment());
+  const dark = useRef(new Compartment());
   const external = useRef(false);
   const cb = useRef({});
   cb.current = { onChange, onCursorLine, onRun };
@@ -92,7 +113,8 @@ export default function CodeEditor({ value, onChange, language = 'javascript', f
         keymap.of([{ key: 'Mod-Enter', run: () => (cb.current.onRun ? (cb.current.onRun(), true) : false) }]),
         lang.current.of(langExt(language)),
         ro.current.of(EditorState.readOnly.of(readOnly)),
-        syntaxHighlighting(oneDarkHighlightStyle),
+        syntaxHighlighting(highlight),
+        dark.current.of(EditorView.darkTheme.of(isDark())),
         lintGutter(),
         flashField,
         theme,
@@ -104,7 +126,13 @@ export default function CodeEditor({ value, onChange, language = 'javascript', f
       ],
     });
     view.current = new EditorView({ state, parent: host.current });
-    return () => view.current.destroy();
+    // Follow the light/dark switch (colors are CSS variables; this only flips CodeMirror's own defaults).
+    const mo = new MutationObserver(() => view.current.dispatch({ effects: dark.current.reconfigure(EditorView.darkTheme.of(isDark())) }));
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => {
+      mo.disconnect();
+      view.current.destroy();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

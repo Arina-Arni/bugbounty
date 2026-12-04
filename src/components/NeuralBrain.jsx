@@ -14,12 +14,32 @@ const smooth = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 
-const CYAN = '103,232,249';
-const BLUE = '56,189,248';
-const VIOLET = '167,139,250';
-const RED = '248,113,113';
-const GREEN = '52,211,153';
-const BOKEH = ['251,146,60', '244,114,182', '34,211,238', '167,139,250', '56,189,248', '251,146,60'];
+// Dark theme: glowing light on black (additive). Light theme: ink-like teal and violet on white.
+const PALETTES = {
+  dark: {
+    blend: 'lighter',
+    cyan: '103,232,249',
+    blue: '56,189,248',
+    violet: '167,139,250',
+    red: '248,113,113',
+    green: '52,211,153',
+    bokeh: ['251,146,60', '244,114,182', '34,211,238', '167,139,250', '56,189,248', '251,146,60'],
+    neuron: '#e0fbff',
+    glow: 1,
+  },
+  light: {
+    blend: 'source-over',
+    cyan: '8,145,178',
+    blue: '37,99,235',
+    violet: '124,58,237',
+    red: '220,38,38',
+    green: '5,150,105',
+    bokeh: ['251,146,60', '236,72,153', '6,182,212', '139,92,246', '59,130,246', '251,146,60'],
+    neuron: '#0e7490',
+    glow: 0.55,
+  },
+};
+const paletteNow = () => PALETTES[document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'];
 
 // ---------- brain shape: side view, forehead on the left; units are brain half-widths ----------
 const inCerebrum = (x, y) => {
@@ -147,14 +167,15 @@ export default function NeuralBrain({ replay = 0 }) {
     const ctx = canvas.getContext('2d');
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const brain = buildBrain();
-    const sprites = Object.fromEntries([...new Set([...BOKEH, CYAN, RED, GREEN])].map((c) => [c, sprite(c, 64, c === CYAN ? 0.25 : 0.45)]));
+    const sprites = {};
+    const spr = (c) => (sprites[c] ||= sprite(c, 64, 0.32));
     const bokeh = Array.from({ length: 26 }, () => ({
       fx: Math.random(),
       fy: Math.random(),
       vx: rand(-0.006, 0.006),
       vy: rand(-0.008, 0.002),
       r: rand(5, 26),
-      c: BOKEH[Math.floor(Math.random() * BOKEH.length)],
+      ci: Math.floor(Math.random() * 6),
       a: rand(0.08, 0.32),
       sp: rand(0.4, 1.2),
       ph: rand(0, TAU),
@@ -200,7 +221,9 @@ export default function NeuralBrain({ replay = 0 }) {
       const dt = still ? 0 : Math.min(0.05, (now - last) / 1000);
       last = now;
       ctx.clearRect(0, 0, W, H);
-      ctx.globalCompositeOperation = 'lighter';
+      const P = paletteNow();
+      const { cyan: CYAN, blue: BLUE, violet: VIOLET, red: RED, green: GREEN } = P;
+      ctx.globalCompositeOperation = P.blend;
       const A = anchor();
       const sideFade = (x) => 0.3 + 0.7 * smooth(W * 0.28, W * 0.62, x);
       const bgIn = smooth(0, 1.2, t);
@@ -212,7 +235,7 @@ export default function NeuralBrain({ replay = 0 }) {
         const x = b.fx * W;
         const y = b.fy * H;
         ctx.globalAlpha = b.a * (0.6 + 0.4 * Math.sin(t * b.sp + b.ph)) * bgIn;
-        ctx.drawImage(sprites[b.c], x - b.r, y - b.r, b.r * 2, b.r * 2);
+        ctx.drawImage(spr(P.bokeh[b.ci]), x - b.r, y - b.r, b.r * 2, b.r * 2);
       }
 
       // surrounding neural network
@@ -238,7 +261,7 @@ export default function NeuralBrain({ replay = 0 }) {
       }
       for (const [x, y, r] of np) {
         ctx.globalAlpha = 0.7 * sideFade(x) * bgIn;
-        ctx.drawImage(sprites[CYAN], x - r * 3, y - r * 3, r * 6, r * 6);
+        ctx.drawImage(spr(CYAN), x - r * 3, y - r * 3, r * 6, r * 6);
       }
       if (!A) return;
 
@@ -263,8 +286,8 @@ export default function NeuralBrain({ replay = 0 }) {
 
       // glow behind the brain
       const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.45);
-      g.addColorStop(0, `rgba(${CYAN},0.26)`);
-      g.addColorStop(0.45, `rgba(${BLUE},0.1)`);
+      g.addColorStop(0, `rgba(${CYAN},${0.26 * P.glow})`);
+      g.addColorStop(0.45, `rgba(${BLUE},${0.1 * P.glow})`);
       g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.globalAlpha = shapeIn;
       ctx.fillStyle = g;
@@ -344,13 +367,13 @@ export default function NeuralBrain({ replay = 0 }) {
       });
 
       // neurons
-      ctx.fillStyle = '#e0fbff';
+      ctx.fillStyle = P.neuron;
       for (const p of brain.pts) {
         const front = 0.25 + 0.75 * clamp01((p.Z + 0.5) / 1);
         const tw = 0.55 + 0.45 * Math.sin(t * 2.2 + p.tw);
         if (p.big) {
           ctx.globalAlpha = front * tw * p.q * 0.9;
-          ctx.drawImage(sprites[CYAN], p.sx - 6, p.sy - 6, 12, 12);
+          ctx.drawImage(spr(CYAN), p.sx - 6, p.sy - 6, 12, 12);
         } else {
           ctx.globalAlpha = front * tw * p.q;
           ctx.fillRect(p.sx - 0.9, p.sy - 0.9, 1.8, 1.8);
@@ -380,7 +403,7 @@ export default function NeuralBrain({ replay = 0 }) {
           const x = a.sx + (b.sx - a.sx) * pl.k;
           const y = a.sy + (b.sy - a.sy) * pl.k;
           ctx.globalAlpha = 0.95 * (0.4 + 0.6 * clamp01((a.Z + b.Z + 1) / 1.6));
-          ctx.drawImage(sprites[CYAN], x - 6, y - 6, 12, 12);
+          ctx.drawImage(spr(CYAN), x - 6, y - 6, 12, 12);
           return true;
         });
       }
@@ -399,7 +422,7 @@ export default function NeuralBrain({ replay = 0 }) {
           const k = red ? phase : phase - 1;
           const col = red ? RED : GREEN;
           ctx.globalAlpha = 1 - k * 0.6;
-          ctx.drawImage(sprites[col], p.sx - 9, p.sy - 9, 18, 18);
+          ctx.drawImage(spr(col), p.sx - 9, p.sy - 9, 18, 18);
           ctx.globalAlpha = (1 - k) * 0.9;
           ctx.strokeStyle = `rgb(${col})`;
           ctx.lineWidth = 1.5;

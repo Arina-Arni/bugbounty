@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import Header from './components/Header.jsx';
 import Toasts from './components/Toasts.jsx';
 import HomePage from './pages/HomePage.jsx';
@@ -17,6 +18,7 @@ export default function App() {
   const [reviews, setReviews] = useStored('reviews', []);
   const [settings, setSettings] = useStored('settings', {});
   const [lastReviewId, setLastReviewId] = useStored('last', null);
+  const [theme, setTheme] = useStored('theme', document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
   const [toasts, setToasts] = useState([]);
   const toastId = useRef(0);
 
@@ -51,12 +53,43 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [route.page]);
 
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f4f5fa' : '#0a0b10');
+  }, [theme]);
+
+  // Switch theme with a circle that grows from the button (View Transitions, where the browser has it).
+  const toggleTheme = (e) => {
+    const next = theme === 'light' ? 'dark' : 'light';
+    const apply = () => {
+      flushSync(() => setTheme(next));
+      document.documentElement.dataset.theme = next;
+    };
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!document.startViewTransition || reduced) return apply();
+    const x = e?.clientX ?? window.innerWidth - 40;
+    const y = e?.clientY ?? 30;
+    const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    document.startViewTransition(apply).ready.then(() => {
+      document.documentElement.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+        { duration: 620, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', pseudoElement: '::view-transition-new(root)' },
+      );
+    });
+  };
+
   const lastExists = lastReviewId && reviews.some((r) => r.id === lastReviewId);
 
   return (
     <div className={`app page-${route.page}`}>
       <div className="bg-glow" aria-hidden="true" />
-      <Header page={route.page} historyCount={reviews.length} reviewHref={lastExists ? `#/review/${lastReviewId}` : '#/review'} />
+      <Header
+        page={route.page}
+        historyCount={reviews.length}
+        reviewHref={lastExists ? `#/review/${lastReviewId}` : '#/review'}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+      />
       <main className="main">
         {route.page === 'home' && <HomePage onSample={startSample} />}
         {route.page === 'review' && (

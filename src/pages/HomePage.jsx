@@ -77,7 +77,7 @@ export default function HomePage({ onSample }) {
 
         {/* Intro animation: the code types in, a scan line sweeps over it, the buggy line lights up
             and the findings pop in. Click it to replay. Pure CSS; off when reduced motion is on. */}
-        <div className="hero-visual" aria-hidden="true" key={replay} onClick={() => setReplay((n) => n + 1)} title="Click to replay">
+        <div className="hero-visual dark-island" aria-hidden="true" key={replay} onClick={() => setReplay((n) => n + 1)} title="Click to replay">
           <div className="mock-editor">
             <div className="mock-bar">
               <i className="dot" />

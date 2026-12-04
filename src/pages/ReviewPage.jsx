@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, CircleCheck, FileCode, Info, Plus, ShieldCheck, Sparkles, Wand2 } from 'lucide-react';
 import CodeEditor from '../components/CodeEditor.jsx';
 import BrainAnimation from '../components/BrainAnimation.jsx';
+import ReviewBackdrop from '../components/ReviewBackdrop.jsx';
 import FindingCard from '../components/FindingCard.jsx';
 import { CopyButton, DiffView, Modal, ScoreRing, Segmented, SeverityIcon } from '../components/ui.jsx';
 import { LANGUAGES, applyFix, applyFixes, createReview, summarize } from '../analyzer/index.js';
@@ -105,6 +106,8 @@ export default function ReviewPage({ routeId, reviews, saveReview, settings, toa
       setReview(next);
       saveReview(next);
       onOpenReview(next.id);
+      // tell the background animation (ReviewBackdrop) what was found / fixed
+      window.dispatchEvent(new CustomEvent('bb:analyzed', { detail: { ...next.summary?.counts, fixed } }));
       if (window.location.hash !== `#/review/${next.id}`) replace(`/review/${next.id}`);
     },
     [settings, saveReview, onOpenReview],
@@ -237,6 +240,7 @@ export default function ReviewPage({ routeId, reviews, saveReview, settings, toa
 
   return (
     <div className="review-page">
+      <ReviewBackdrop />
       <section className="editor-pane card">
         <div className="editor-toolbar">
           <div className="file-tab">

@@ -1,4 +1,4 @@
-import { GitCompareArrows, History, ScanSearch, ShieldCheck, SlidersHorizontal } from 'lucide-react';
+import { GitCompareArrows, History, Moon, ScanSearch, ShieldCheck, SlidersHorizontal, Sun } from 'lucide-react';
 
 const LINKS = [
   { page: 'review', href: '#/review', label: 'Review', icon: ScanSearch },
@@ -26,7 +26,8 @@ export function Logo({ size = 30 }) {
   );
 }
 
-export default function Header({ page, historyCount, reviewHref }) {
+export default function Header({ page, historyCount, reviewHref, theme, onToggleTheme }) {
+  const light = theme === 'light';
   return (
     <header className="header">
       <a href="#/" className="brand" aria-label="BugBounty home">
@@ -45,6 +46,17 @@ export default function Header({ page, historyCount, reviewHref }) {
         ))}
       </nav>
       <div className="header-right">
+        <button
+          type="button"
+          className="icon-btn theme-toggle"
+          onClick={onToggleTheme}
+          aria-label={light ? 'Switch to dark mode' : 'Switch to light mode'}
+          title={light ? 'Dark mode' : 'Light mode'}
+        >
+          <span key={theme} className="theme-icon">
+            {light ? <Moon size={17} /> : <Sun size={17} />}
+          </span>
+        </button>
         <span className="local-pill" title="Analysis runs in this browser tab. No code is uploaded, no AI service is called, nothing is executed.">
           <ShieldCheck size={14} />
           100% local
