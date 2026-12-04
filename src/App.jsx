@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import Header from './components/Header.jsx';
 import ReviewBackdrop from './components/ReviewBackdrop.jsx';
 import ButtonSparkles from './components/ButtonSparkles.jsx';
+import CursorSparkles from './components/CursorSparkles.jsx';
 import Toasts from './components/Toasts.jsx';
 import HomePage from './pages/HomePage.jsx';
 import ReviewPage from './pages/ReviewPage.jsx';
@@ -120,6 +121,7 @@ export default function App() {
     <div className={`app page-${route.page}`}>
       <div className="bg-glow" aria-hidden="true" />
       <ReviewBackdrop />
+      <CursorSparkles />
       <ButtonSparkles />
       <Header
         page={route.page}
