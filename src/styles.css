@@ -1372,6 +1372,7 @@ code {
   gap: 14px;
 }
 .history-card {
+  min-width: 0;
   padding: 16px;
   cursor: pointer;
   display: flex;
@@ -1914,7 +1915,6 @@ code {
     gap: 12px;
     padding: 0 14px;
   }
-  .nav-link span,
   .local-pill {
     display: none;
   }
@@ -1964,4 +1964,55 @@ pre,
 .file-tab {
   font-variant-ligatures: none;
   font-feature-settings: 'calt' 0, 'liga' 0;
+}
+
+.summary-actions {
+  margin-left: auto;
+  align-self: flex-start;
+}
+
+@media (max-width: 640px) {
+  .nav-link {
+    padding: 0 10px;
+  }
+  .nav-link span,
+  .nav-count {
+    display: none;
+  }
+  .review-page {
+    padding: 10px;
+  }
+  .editor-toolbar,
+  .page-actions {
+    flex-wrap: wrap;
+  }
+  .file-tab {
+    width: 100%;
+  }
+  .toolbar-actions {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+  .page,
+  .home {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .compare-editor {
+    height: 300px;
+  }
+  .score-compare {
+    flex-wrap: wrap;
+  }
+  .sc-text {
+    margin-left: 0;
+  }
+  .history-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .toasts {
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
 }

@@ -6,7 +6,7 @@ import CodeEditor from '../components/CodeEditor.jsx';
 import { CopyButton, DiffView, Rich, ScoreRing, Segmented, SeverityIcon } from '../components/ui.jsx';
 import { LANGUAGES, compareVersions } from '../analyzer/index.js';
 import { unifiedPatch } from '../analyzer/diff.js';
-import { COMPARE_AFTER, SAMPLES } from '../analyzer/samples.js';
+import { COMPARE_EXAMPLES } from '../analyzer/samples.js';
 import { useStored } from '../store.js';
 
 function useDebounced(value, delay) {
@@ -46,9 +46,15 @@ function Bucket({ kind, title, icon: Icon, items, hint }) {
 }
 
 export default function ComparePage({ settings }) {
-  const [state, setState] = useStored('compare', { language: 'javascript', before: SAMPLES[0].code, after: COMPARE_AFTER });
+  const [state, setState] = useStored('compare', { language: 'javascript', ...COMPARE_EXAMPLES.javascript });
   const { language, before, after } = state;
   const set = (patch) => setState((s) => ({ ...s, ...patch }));
+  // Switching language while the example is loaded swaps in that language's example.
+  const changeLanguage = (l) => {
+    const ex = COMPARE_EXAMPLES[language];
+    if (before === ex.before && after === ex.after) setState({ language: l, ...COMPARE_EXAMPLES[l] });
+    else set({ language: l });
+  };
   const b = useDebounced(before, 300);
   const a = useDebounced(after, 300);
   const result = useMemo(() => compareVersions({ language, before: b, after: a, settings }), [language, b, a, settings]);
@@ -63,12 +69,12 @@ export default function ComparePage({ settings }) {
           <p>Paste the code before and after a change. BugBounty reviews both and tells you what your change fixed, what it broke, and what is still there.</p>
         </div>
         <div className="page-actions">
-          <Segmented size="sm" value={language} onChange={(l) => set({ language: l })} options={LANGUAGES.map((l) => [l.id, l.label])} />
+          <Segmented size="sm" value={language} onChange={changeLanguage} options={LANGUAGES.map((l) => [l.id, l.label])} />
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => set({ before: after, after: before })}>
             <ArrowLeftRight size={14} />
             Swap
           </button>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setState({ language: 'javascript', before: SAMPLES[0].code, after: COMPARE_AFTER })}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setState({ language, ...COMPARE_EXAMPLES[language] })}>
             <Sparkles size={14} />
             Load example
           </button>

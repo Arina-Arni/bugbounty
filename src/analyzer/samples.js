@@ -132,3 +132,45 @@ if (typeof showTotal === "function") {
   showTotal([{ price: 10, qty: 2 }]);
 }
 `;
+
+/** A partly fixed version of the Python sample, with one new bug (another mutable default). */
+export const PY_COMPARE_AFTER = `# Small helpers for a shop backend
+import json
+import re
+
+def add_item(item, cart=None):
+    if cart is None:
+        cart = []
+    cart.append(item)
+    return cart
+
+def parse_price(text):
+    match = re.search(r"\$(\d+)", text)
+    if match is None:
+        return None
+    return int(match.group(1))
+
+def apply_discount(price, codes={}):
+    return price * codes.get("SALE", 1)
+
+def load_config(path):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except Exception:
+        pass
+
+def greet(user):
+    if user is None:
+        return
+    if user.role == "admin":
+        print(f"Welcome back {user.name}")
+    names = [user.name, user.email]
+    return names
+`;
+
+/** Before/after pairs for the Compare page, one per language. */
+export const COMPARE_EXAMPLES = {
+  javascript: { before: SAMPLES[0].code, after: COMPARE_AFTER },
+  python: { before: SAMPLES[2].code, after: PY_COMPARE_AFTER },
+};

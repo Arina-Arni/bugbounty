@@ -5,6 +5,7 @@ import FindingCard from '../components/FindingCard.jsx';
 import { CopyButton, DiffView, Modal, ScoreRing, Segmented, SeverityIcon } from '../components/ui.jsx';
 import { LANGUAGES, applyFix, applyFixes, createReview, summarize } from '../analyzer/index.js';
 import { unifiedPatch } from '../analyzer/diff.js';
+import { reviewMarkdown } from '../analyzer/report.js';
 import { SAMPLES } from '../analyzer/samples.js';
 import { replace } from '../router.js';
 
@@ -316,6 +317,11 @@ export default function ReviewPage({ routeId, reviews, saveReview, settings, toa
                   {review?.fixedCount || 0} fixed · {summary.resolved} resolved · {summary.dismissed} dismissed
                 </div>
               </div>
+              {review && (
+                <div className="summary-actions" title="Copy this review as Markdown, ready for a pull request comment">
+                  <CopyButton text={reviewMarkdown(review, filename)} label="Report" />
+                </div>
+              )}
             </div>
             {fixable.length > 0 && (
               <button type="button" className="btn btn-primary btn-block" onClick={openApplyAll}>

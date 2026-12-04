@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { analyze, applyFixes, compareVersions, createReview, summarize } from '../src/analyzer/index.js';
 import { lineDiff, unifiedPatch } from '../src/analyzer/diff.js';
-import { SAMPLES, COMPARE_AFTER } from '../src/analyzer/samples.js';
+import { SAMPLES, COMPARE_AFTER, COMPARE_EXAMPLES } from '../src/analyzer/samples.js';
+import { reviewMarkdown } from '../src/analyzer/report.js';
 
 const rulesOf = (findings) => findings.map((f) => f.ruleId);
 const js = (code, settings) => analyze({ language: 'javascript', code, settings });
@@ -112,6 +113,30 @@ test('compare: finds fixed, new and remaining issues between two versions', () =
   assert.ok(rulesOf(c.fixed).includes('no-undef'));
   assert.ok(rulesOf(c.introduced).includes('bugbounty/missing-await'));
   assert.ok(c.after.score > c.before.score);
+});
+
+test('compare: an edited line keeps its finding as "still there", not fixed + new', () => {
+  const c = compareVersions({ language: 'python', ...COMPARE_EXAMPLES.python });
+  assert.ok(rulesOf(c.remaining).includes('py/print-debug'));
+  assert.deepEqual(rulesOf(c.introduced), ['py/mutable-default']);
+  assert.ok(rulesOf(c.fixed).includes('py/mutable-default'), 'the old cart=[] default is fixed');
+});
+
+test('dismissed status survives when the line is edited', () => {
+  const first = createReview({ language: 'python', code: `def f(name):\n    print("hi {name}")\n` });
+  const p = first.findings.find((f) => f.ruleId === 'py/print-debug');
+  p.status = 'dismissed';
+  const again = createReview({ language: 'python', code: `def f(name):\n    print(f"hi {name}")\n`, previous: first });
+  assert.equal(again.findings.find((f) => f.ruleId === 'py/print-debug').status, 'dismissed');
+});
+
+test('markdown report lists open findings with severity and line', () => {
+  const review = createReview({ language: 'javascript', code: SAMPLES[0].code });
+  const md = reviewMarkdown(review, 'cart.js');
+  assert.match(md, /^## BugBounty review: Shopping cart/);
+  assert.match(md, /score \*\*\d+\/100 \([A-F]\)\*\*/);
+  assert.match(md, /\| 🔴 Error \| 11 \| \*\*Undefined variable\*\*/);
+  assert.match(md, /not proof of a bug/);
 });
 
 test('line diff and unified patch', () => {

@@ -26,10 +26,10 @@ Everything runs in your browser. Your code is never executed, never uploaded and
 | Suggest a fix or a debugging question | 18 rules have safe auto-fixes with a before/after preview. Every rule has a debugging question |
 | Dismiss / mark resolved | Open, Resolved and Dismissed tabs with undo. Status survives edits and re-runs |
 | Errors vs warnings are distinguishable | Red ⊘ error, amber ⚠ warning, blue 💡 tip, used the same way everywhere: cards, editor, filters and score |
-| **Stretch:** diff-based review | **Compare** page: fixed, introduced and still-there findings, score before → after, and a line diff |
+| **Stretch:** diff-based review | **Compare** page: fixed, introduced and still-there findings, score before → after, and a line diff. Edited lines are matched, so a changed line is not counted as fixed + new. Examples for JavaScript and Python |
 | **Stretch:** copyable patch | *Copy patch* on every fixable finding, plus *Copy as patch* for all fixes and for the Compare diff (unified diff format) |
 | **Stretch:** another language / configurable rules | Python support, plus a **Rules** page to turn each check on or off and change its severity |
-| Extras | 0–100 health score and grade, history of saved reviews, live re-analysis as you type, prepared samples |
+| Extras | **Report** button copies the review as Markdown for a pull request comment; 0–100 health score and grade, history of saved reviews, live re-analysis as you type, prepared samples |
 
 ## Data model
 
@@ -51,7 +51,8 @@ src/analyzer/
   python.js      line-based checks; comments and string contents are masked first
   common.js      positions, fix preview/apply, score
   diff.js        LCS line diff + unified patch
-  index.js       analyze(), createReview() (keeps statuses across re-runs), compareVersions()
+  report.js      review as Markdown
+  index.js       analyze(), createReview() (keeps statuses across re-runs), compareVersions(), matchFindings()
 src/pages/       Home, Review, Compare, History, Rules
 ```
 
