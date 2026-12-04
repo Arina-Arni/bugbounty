@@ -1,4 +1,5 @@
 import { ArrowRight, BookOpen, CircleAlert, GitCompareArrows, Lock, MessageCircleQuestion, ShieldCheck, SlidersHorizontal, Sparkles, TriangleAlert, Wand2 } from 'lucide-react';
+import { useState } from 'react';
 import { SAMPLES } from '../analyzer/samples.js';
 
 const FEATURES = [
@@ -14,21 +15,43 @@ const STEPS = [
   ['Fix or decide', 'Apply a suggested patch, mark it resolved, or dismiss it as a false alarm.'],
 ];
 
+const kw = (t) => <span className="kw">{t}</span>;
+const fn = (t) => <span className="fn">{t}</span>;
+const str = (t) => <span className="str">{t}</span>;
+
+// [line number, code, is the buggy line]
+const MOCK_LINES = [
+  ['11', <>{kw('function')} {fn('showTotal')}(items) {'{'}</>],
+  ['12', <>{'  '}{kw('const')} total = {fn('getCartTotal')}(items);</>],
+  ['13', <>{'  '}{kw('const')} label = document.{fn('querySelector')}({str('"#total"')});</>],
+  [
+    '14',
+    <>
+      {'  '}
+      <span className="squiggle-warn">label.textContent</span> = {str('"Total: $"')} + <span className="squiggle-err">totl</span>;
+    </>,
+    true,
+  ],
+  ['15', <>{'  '}{kw('return')} total;</>],
+  ['16', <>{'}'}</>],
+];
+
 export default function HomePage({ onSample }) {
+  const [replay, setReplay] = useState(0);
   return (
     <div className="home">
       <section className="hero">
         <div className="hero-copy">
-          <span className="eyebrow">
+          <span className="eyebrow reveal" style={{ '--d': '0.05s' }}>
             <Sparkles size={13} /> The code review detective
           </span>
-          <h1>
+          <h1 className="reveal" style={{ '--d': '0.15s' }}>
             Catch the bug <span className="grad">before your reviewer does.</span>
           </h1>
-          <p className="lead">
+          <p className="lead reveal" style={{ '--d': '0.3s' }}>
             BugBounty reviews a snippet in milliseconds and explains each problem like a patient senior developer: what is wrong, why it breaks, and how to fix it.
           </p>
-          <div className="hero-cta">
+          <div className="hero-cta reveal" style={{ '--d': '0.42s' }}>
             <a href="#/review" className="btn btn-primary btn-lg">
               Start a review <ArrowRight size={17} />
             </a>
@@ -36,7 +59,7 @@ export default function HomePage({ onSample }) {
               Try the demo snippet
             </button>
           </div>
-          <div className="hero-trust">
+          <div className="hero-trust reveal" style={{ '--d': '0.55s' }}>
             <span>
               <Lock size={13} /> Code never leaves your browser
             </span>
@@ -49,36 +72,37 @@ export default function HomePage({ onSample }) {
           </div>
         </div>
 
-        <div className="hero-visual" aria-hidden="true">
+        {/* Intro animation: the code types in, a scan line sweeps over it, the buggy line lights up
+            and the findings pop in. Click it to replay. Pure CSS; off when reduced motion is on. */}
+        <div className="hero-visual" aria-hidden="true" key={replay} onClick={() => setReplay((n) => n + 1)} title="Click to replay">
           <div className="mock-editor">
             <div className="mock-bar">
-              <i />
-              <i />
-              <i />
-              <span>cart.js</span>
-            </div>
-            <pre>
-              <span className="ln">14</span>
-              <span className="kw">function</span> <span className="fn">showTotal</span>(items) {'{'}
-              {'\n'}
-              <span className="ln">15</span>
-              {'  '}
-              <span className="kw">const</span> label = document.<span className="fn">querySelector</span>(<span className="str">"#total"</span>);
-              {'\n'}
-              <span className="ln">16</span>
-              <span className="mock-hl">
-                {'  '}
-                <span className="squiggle-warn">label.textContent</span> = <span className="str">"Total: "</span> + <span className="squiggle-err">totl</span>;
+              <i className="dot" />
+              <i className="dot" />
+              <i className="dot" />
+              <span className="mock-file">cart.js</span>
+              <span className="mock-status">
+                <b className="st-scan">
+                  <i />
+                  Scanning…
+                </b>
+                <b className="st-done">2 issues found</b>
               </span>
-              {'\n'}
-              <span className="ln">17</span>
-              {'}'}
-            </pre>
+            </div>
+            <div className="mock-code">
+              <div className="scan" />
+              {MOCK_LINES.map(([n, content, bug], i) => (
+                <div key={n} className={`mock-line ${bug ? 'bug' : ''}`} style={{ '--i': i }}>
+                  <span className="ln">{n}</span>
+                  <span className="code">{content}</span>
+                </div>
+              ))}
+            </div>
           </div>
           <div className="mock-card mock-card-err">
             <CircleAlert size={16} />
             <div>
-              <strong>Undefined variable · line 16</strong>
+              <strong>Undefined variable · line 14</strong>
               <span>
                 <code>totl</code> is not defined. Did you mean <code>total</code>?
               </span>
@@ -87,7 +111,7 @@ export default function HomePage({ onSample }) {
           <div className="mock-card mock-card-warn">
             <TriangleAlert size={16} />
             <div>
-              <strong>Possible null access · line 16</strong>
+              <strong>Possible null access · line 14</strong>
               <span>
                 <code>querySelector()</code> returns null when nothing matches.
               </span>
