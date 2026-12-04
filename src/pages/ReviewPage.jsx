@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, CircleCheck, FileCode, Info, Plus, ShieldCheck, Sparkles, Wand2 } from 'lucide-react';
 import CodeEditor from '../components/CodeEditor.jsx';
+import BrainAnimation from '../components/BrainAnimation.jsx';
 import FindingCard from '../components/FindingCard.jsx';
 import { CopyButton, DiffView, Modal, ScoreRing, Segmented, SeverityIcon } from '../components/ui.jsx';
 import { LANGUAGES, applyFix, applyFixes, createReview, summarize } from '../analyzer/index.js';
@@ -281,9 +282,7 @@ export default function ReviewPage({ routeId, reviews, saveReview, settings, toa
       <aside className="findings-pane card">
         {empty ? (
           <div className="start">
-            <div className="start-icon">
-              <Sparkles size={22} />
-            </div>
+            <BrainAnimation className="start-brain" />
             <h2>Start a review</h2>
             <p>Paste code into the editor, or pick a prepared snippet. Each one hides real, common bugs.</p>
             <div className="sample-list">

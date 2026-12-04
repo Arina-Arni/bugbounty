@@ -2181,3 +2181,343 @@ pre,
     width: auto;
   }
 }
+
+/* ---------- brain animation (BrainAnimation.jsx) ----------
+   One 5 s loop: signals flow, a bug appears (36%), the lens catches it (50–66%), a check appears (70%).
+   Base styles are the calm still state, so reduced motion shows a quiet brain. */
+.bb-brain {
+  --start: 0s;
+  --loop: 5s;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 0 14px rgba(168, 85, 247, 0.35));
+  animation: bbBrainIn 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--start) - 0.6s) both;
+}
+.bb-breathe {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bbBreathe 3.2s ease-in-out var(--start) infinite alternate;
+}
+.bb-lobe {
+  fill: rgba(139, 92, 246, 0.07);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bb-spine {
+  stroke: rgba(196, 181, 253, 0.25);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 5;
+}
+.bb-trace {
+  fill: none;
+  stroke: rgba(196, 181, 253, 0.28);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.bb-pulse {
+  fill: none;
+  stroke: #f5d0fe;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 9 100;
+  stroke-dashoffset: 9;
+  opacity: 0;
+  filter: drop-shadow(0 0 3px #e879f9);
+  animation: bbFlow 2.4s linear calc(var(--start) + var(--k) * 0.37s) infinite;
+}
+.bb-node {
+  fill: #1a1d28;
+  stroke: #c4b5fd;
+  stroke-width: 1.5;
+  animation: bbNode 2.4s linear calc(var(--start) + var(--k) * 0.37s) infinite;
+}
+.bb-trace-alert {
+  fill: none;
+  stroke: #f87171;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  opacity: 0;
+  animation: bbAlertLine var(--loop) ease-in-out var(--start) infinite;
+}
+.bb-alert {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bbAlert var(--loop) ease-in-out var(--start) infinite;
+}
+.bb-ok {
+  opacity: 0;
+  animation: bbOk var(--loop) ease-in-out var(--start) infinite;
+}
+.bb-bug {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bbBugCrawl var(--loop) ease-in-out var(--start) infinite;
+}
+.bb-bug ellipse,
+.bb-bug circle {
+  fill: #f87171;
+}
+.bb-bug path {
+  fill: none;
+  stroke: #f87171;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.bb-check {
+  fill: none;
+  stroke: #34d399;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+  opacity: 0;
+  filter: drop-shadow(0 0 4px rgba(52, 211, 153, 0.8));
+  animation: bbCheck var(--loop) ease-out var(--start) infinite;
+}
+.bb-lens {
+  opacity: 0;
+  animation: bbLens var(--loop) cubic-bezier(0.3, 0.7, 0.3, 1) var(--start) infinite;
+}
+.bb-lens circle {
+  fill: rgba(196, 181, 253, 0.1);
+  stroke: #f5f3ff;
+  stroke-width: 2.6;
+}
+.bb-lens path {
+  fill: none;
+  stroke: #f5f3ff;
+  stroke-width: 4.5;
+  stroke-linecap: round;
+}
+.bb-glyph {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  fill: #c4b5fd;
+  opacity: 0;
+  font-variant-ligatures: none;
+  transform-box: fill-box;
+  animation: bbGlyph 4s ease-out calc(var(--start) + var(--k) * 1s) infinite;
+}
+
+@keyframes bbBrainIn {
+  from {
+    opacity: 0;
+    transform: scale(0.88) translateY(10px);
+  }
+}
+@keyframes bbBreathe {
+  to {
+    transform: scale(1.025);
+  }
+}
+@keyframes bbFlow {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 9;
+  }
+  8% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  92%,
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -100;
+  }
+}
+@keyframes bbNode {
+  0%,
+  74% {
+    fill: #1a1d28;
+  }
+  84% {
+    fill: #f5d0fe;
+  }
+  100% {
+    fill: #1a1d28;
+  }
+}
+@keyframes bbAlert {
+  0%,
+  36% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  42% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  48%,
+  62% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+@keyframes bbAlertLine {
+  0%,
+  36% {
+    opacity: 0;
+  }
+  42%,
+  62% {
+    opacity: 1;
+  }
+  70%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes bbOk {
+  0%,
+  66% {
+    opacity: 0;
+  }
+  74% {
+    opacity: 1;
+  }
+  90%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes bbBugCrawl {
+  0%,
+  36% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  42% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+  46% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: rotate(-10deg);
+  }
+  54% {
+    transform: rotate(10deg);
+  }
+  58% {
+    transform: rotate(-6deg);
+  }
+  62% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+  68%,
+  100% {
+    opacity: 0;
+    transform: scale(0) rotate(90deg);
+  }
+}
+@keyframes bbLens {
+  0%,
+  44% {
+    opacity: 0;
+    transform: translate(46px, -46px);
+  }
+  54% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  58% {
+    transform: translate(-3px, 2px);
+  }
+  62% {
+    transform: translate(2px, -2px);
+  }
+  66% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  78%,
+  100% {
+    opacity: 0;
+    transform: translate(40px, -40px);
+  }
+}
+@keyframes bbCheck {
+  0%,
+  68% {
+    opacity: 0;
+    stroke-dashoffset: 20;
+  }
+  76% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  88% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  96%,
+  100% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes bbGlyph {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  20% {
+    opacity: 0.9;
+  }
+  65% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+
+/* placement: on Home, peeking out from behind the code editor */
+.hero-brain {
+  position: absolute;
+  top: -40px;
+  left: 50%;
+  width: 290px;
+  margin-left: -145px;
+  z-index: 0;
+}
+.hero-visual .mock-editor {
+  position: relative;
+  z-index: 1;
+  margin-top: 128px;
+}
+.hero-visual .mock-card {
+  z-index: 2;
+}
+.hero-visual {
+  min-height: 530px;
+}
+.hero-visual .mock-card-err {
+  top: 302px;
+}
+.hero-visual .mock-card-warn {
+  top: 376px;
+}
+.hero-visual .mock-card-q {
+  top: 448px;
+}
+/* on the Review start screen */
+.start-brain {
+  width: 170px;
+  margin: -6px 0 2px -10px;
+}
