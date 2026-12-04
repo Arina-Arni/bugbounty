@@ -55,6 +55,7 @@ export default function RulesPage({ settings, setSettings, toast }) {
               <div className="rule-title">
                 <h3>{r.title}</h3>
                 <code className="rule-id">{r.id}</code>
+                {r.category && <span className="cat-chip">{r.category}</span>}
                 {r.fixLabel && (
                   <span className="fix-chip">
                     <Wrench size={11} />

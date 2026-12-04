@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import Header from './components/Header.jsx';
+import ReviewBackdrop from './components/ReviewBackdrop.jsx';
+import ButtonSparkles from './components/ButtonSparkles.jsx';
 import Toasts from './components/Toasts.jsx';
 import HomePage from './pages/HomePage.jsx';
 import ReviewPage from './pages/ReviewPage.jsx';
+import DetectivePage from './pages/DetectivePage.jsx';
+import SimulatorPage from './pages/SimulatorPage.jsx';
 import ComparePage from './pages/ComparePage.jsx';
 import HistoryPage from './pages/HistoryPage.jsx';
 import RulesPage from './pages/RulesPage.jsx';
 import { createReview } from './analyzer/index.js';
+import { BADGES, INITIAL_PROFILE, getRankInfo } from './analyzer/features.js';
 import { go, useHashRoute } from './router.js';
 import { useStored } from './store.js';
 
@@ -18,6 +23,8 @@ export default function App() {
   const [reviews, setReviews] = useStored('reviews', []);
   const [settings, setSettings] = useStored('settings', {});
   const [lastReviewId, setLastReviewId] = useStored('last', null);
+  const [mentor, setMentor] = useStored('mentor', { lang: 'en', level: 'beginner' });
+  const [profile, setProfile] = useStored('profile', INITIAL_PROFILE);
   const [theme, setTheme] = useStored('theme', document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
   const [toasts, setToasts] = useState([]);
   const toastId = useRef(0);
@@ -31,6 +38,34 @@ export default function App() {
       setTimeout(() => dismiss(id), t.action ? 6000 : 3500);
     },
     [dismiss],
+  );
+
+  const awardXp = useCallback(
+    ({ xp = 0, bugsSolved = 0, criticalFixes = 0, caseId = null, language = null }) => {
+      setProfile((prev) => {
+        const cur = { ...INITIAL_PROFILE, ...prev };
+        const solvedCases = caseId && !cur.solvedCases.includes(caseId) ? [...cur.solvedCases, caseId] : cur.solvedCases;
+        const languagesUsed = language && !cur.languagesUsed.includes(language) ? [...cur.languagesUsed, language] : cur.languagesUsed;
+        const next = {
+          xp: cur.xp + xp,
+          bugsSolved: cur.bugsSolved + bugsSolved,
+          criticalFixes: cur.criticalFixes + criticalFixes,
+          solvedCases,
+          languagesUsed,
+        };
+        const oldRank = getRankInfo(cur.xp);
+        const newRank = getRankInfo(next.xp);
+        if (newRank.level > oldRank.level) {
+          toast({ level: 'success', title: `Rank Up! ${newRank.title}`, message: `Reached Level ${newRank.level} (${next.xp} XP)` });
+        }
+        const newlyUnlocked = BADGES.find((b) => !b.check(cur) && b.check(next));
+        if (newlyUnlocked) {
+          toast({ level: 'success', title: `Badge Unlocked: ${newlyUnlocked.name}`, message: newlyUnlocked.desc });
+        }
+        return next;
+      });
+    },
+    [setProfile, toast],
   );
 
   const saveReview = useCallback(
@@ -51,6 +86,7 @@ export default function App() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    window.dispatchEvent(new CustomEvent('bb:wave'));
   }, [route.page]);
 
   useEffect(() => {
@@ -83,18 +119,46 @@ export default function App() {
   return (
     <div className={`app page-${route.page}`}>
       <div className="bg-glow" aria-hidden="true" />
+      <ReviewBackdrop />
+      <ButtonSparkles />
       <Header
         page={route.page}
         historyCount={reviews.length}
         reviewHref={lastExists ? `#/review/${lastReviewId}` : '#/review'}
         theme={theme}
         onToggleTheme={toggleTheme}
+        mentor={mentor}
+        onToggleLang={() => setMentor((m) => ({ ...m, lang: m.lang === 'bn' ? 'en' : 'bn' }))}
+        profile={profile}
       />
       <main className="main">
         {route.page === 'home' && <HomePage onSample={startSample} />}
         {route.page === 'review' && (
-          <ReviewPage routeId={route.id} reviews={reviews} saveReview={saveReview} settings={settings} toast={toast} onOpenReview={setLastReviewId} />
+          <ReviewPage
+            routeId={route.id}
+            reviews={reviews}
+            saveReview={saveReview}
+            settings={settings}
+            toast={toast}
+            onOpenReview={setLastReviewId}
+            mentor={mentor}
+            setMentor={setMentor}
+            onAwardXp={awardXp}
+          />
         )}
+        {route.page === 'detective' && (
+          <DetectivePage
+            profile={profile}
+            mentor={mentor}
+            setMentor={setMentor}
+            toast={toast}
+            onSolveCase={({ caseId, xp, language }) => {
+              awardXp({ xp, bugsSolved: 1, caseId, language });
+              toast({ level: 'success', title: `Case solved! +${xp} XP`, message: 'Added to your Detective rank.' });
+            }}
+          />
+        )}
+        {route.page === 'simulator' && <SimulatorPage mentor={mentor} setMentor={setMentor} />}
         {route.page === 'compare' && <ComparePage settings={settings} />}
         {route.page === 'history' && (
           <HistoryPage reviews={reviews} removeReview={removeReview} restoreReview={restoreReview} clearAll={() => setReviews([])} toast={toast} />

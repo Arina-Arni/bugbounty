@@ -170,7 +170,242 @@ const asyncForEach = {
   },
 };
 
-const PLUGIN = { rules: { 'possible-null': possibleNull, 'missing-await': missingAwait, 'async-foreach': asyncForEach } };
+const offByOne = {
+  meta: {
+    type: 'problem',
+    fixable: 'code',
+    schema: [],
+    messages: {
+      oob: 'Loop condition `{{left}} <= {{right}}` runs one step past the last index (`length - 1`), producing `undefined`.',
+    },
+  },
+  create(context) {
+    const sc = context.sourceCode;
+    return {
+      ForStatement(node) {
+        const t = node.test;
+        if (!t || t.type !== 'BinaryExpression' || t.operator !== '<=') return;
+        const rightText = sc.getText(t.right);
+        if (!/\.length\b/.test(rightText)) return;
+        const opStart = t.left.range[1];
+        const opEnd = t.right.range[0];
+        const between = sc.text.slice(opStart, opEnd);
+        const relIdx = between.indexOf('<=');
+        if (relIdx === -1) return;
+        const range = [opStart + relIdx, opStart + relIdx + 2];
+        context.report({
+          node: t,
+          messageId: 'oob',
+          data: { left: sc.getText(t.left), right: rightText },
+          fix: (fixer) => fixer.replaceTextRange(range, '<'),
+        });
+      },
+    };
+  },
+};
+
+const SECRET_NAME_RE = /(password|passwd|secret|api_?key|access_?key|private_?key|auth_?token|jwt_?secret|token)/i;
+const PLACEHOLDER_SECRET_RE = /^(?:|xxx+|\*+|test|demo|example|placeholder|changeme|your[_-].+|process\.env\..+)$/i;
+
+const hardcodedSecret = {
+  meta: {
+    type: 'problem',
+    schema: [],
+    messages: {
+      secret: 'Hardcoded credential `{{name}}` in source code risks leaking secrets via bundles or Git history.',
+    },
+  },
+  create(context) {
+    const check = (node, name, valNode) => {
+      if (!name || !SECRET_NAME_RE.test(name)) return;
+      if (valNode?.type !== 'Literal' || typeof valNode.value !== 'string') return;
+      if (valNode.value.length < 6 || PLACEHOLDER_SECRET_RE.test(valNode.value.trim())) return;
+      context.report({ node: valNode, messageId: 'secret', data: { name } });
+    };
+    return {
+      VariableDeclarator(node) {
+        if (node.id.type === 'Identifier' && node.init) check(node, node.id.name, node.init);
+      },
+      Property(node) {
+        const key = node.key.type === 'Identifier' ? node.key.name : node.key.value;
+        check(node, key, node.value);
+      },
+      AssignmentExpression(node) {
+        if (node.left.type === 'Identifier') check(node, node.left.name, node.right);
+        else if (node.left.type === 'MemberExpression' && node.left.property.type === 'Identifier') {
+          check(node, node.left.property.name, node.right);
+        }
+      },
+    };
+  },
+};
+
+const unsafeDom = {
+  meta: {
+    type: 'problem',
+    schema: [],
+    messages: {
+      innerHtml: 'Assigning to `.innerHTML` can execute injected HTML/scripts (XSS). Prefer `.textContent`.',
+      evalCall: 'Calling `{{fn}}()` executes strings as code, opening code-injection vulnerabilities.',
+    },
+  },
+  create(context) {
+    return {
+      AssignmentExpression(node) {
+        if (
+          node.left.type === 'MemberExpression' &&
+          !node.left.computed &&
+          node.left.property.name === 'innerHTML' &&
+          node.right.type !== 'Literal'
+        ) {
+          context.report({ node: node.left.property, messageId: 'innerHtml' });
+        }
+      },
+      CallExpression(node) {
+        if (node.callee.type === 'Identifier' && node.callee.name === 'eval') {
+          context.report({ node, messageId: 'evalCall', data: { fn: 'eval' } });
+        }
+        if (
+          node.callee.type === 'MemberExpression' &&
+          node.callee.object.name === 'document' &&
+          node.callee.property.name === 'write'
+        ) {
+          context.report({ node, messageId: 'evalCall', data: { fn: 'document.write' } });
+        }
+      },
+    };
+  },
+};
+
+const infiniteRecursion = {
+  meta: {
+    type: 'problem',
+    schema: [],
+    messages: {
+      recurse: '`{{name}}()` calls itself unconditionally without a visible base-case `return` guard.',
+    },
+  },
+  create(context) {
+    const checkFn = (node, name) => {
+      if (!name || node.body?.type !== 'BlockStatement') return;
+      const stmts = node.body.body;
+      let hasGuard = false;
+      for (const s of stmts) {
+        if (s.type === 'IfStatement' || s.type === 'SwitchStatement') hasGuard = true;
+        if (s.type === 'ReturnStatement' && s.argument?.type !== 'CallExpression') hasGuard = true;
+        if (
+          (s.type === 'ExpressionStatement' &&
+            s.expression.type === 'CallExpression' &&
+            s.expression.callee.name === name) ||
+          (s.type === 'ReturnStatement' &&
+            s.argument?.type === 'CallExpression' &&
+            s.argument.callee.name === name)
+        ) {
+          if (!hasGuard) context.report({ node: s, messageId: 'recurse', data: { name } });
+          return;
+        }
+      }
+    };
+    return {
+      FunctionDeclaration(node) {
+        checkFn(node, node.id?.name);
+      },
+      VariableDeclarator(node) {
+        if (
+          node.id.type === 'Identifier' &&
+          (node.init?.type === 'ArrowFunctionExpression' || node.init?.type === 'FunctionExpression')
+        ) {
+          checkFn(node.init, node.id.name);
+        }
+      },
+    };
+  },
+};
+
+const divisionByZero = {
+  meta: {
+    type: 'problem',
+    schema: [],
+    messages: {
+      litZero: 'Dividing by literal `0` yields `Infinity` or `NaN`.',
+      unguarded: 'Divisor `{{name}}` is not checked for `0` before dividing.',
+    },
+  },
+  create(context) {
+    const sc = context.sourceCode;
+    return {
+      BinaryExpression(node) {
+        if (node.operator !== '/' && node.operator !== '%') return;
+        if (node.right.type === 'Literal' && node.right.value === 0) {
+          context.report({ node: node.right, messageId: 'litZero' });
+          return;
+        }
+        if (node.right.type === 'Identifier') {
+          const fn = enclosingFunction(node);
+          if (!fn) return;
+          const paramNames = new Set(fn.params.filter((p) => p.type === 'Identifier').map((p) => p.name));
+          if (!paramNames.has(node.right.name)) return;
+          const fnText = sc.getText(fn.body || fn).slice(0, node.range[0] - (fn.body || fn).range[0]);
+          const guarded = new RegExp(`\\b${node.right.name}\\b\\s*(?:===?|!==?)\\s*0|!\\s*${node.right.name}\\b|0\\s*(?:===?|!==?)\\s*\\b${node.right.name}\\b`).test(fnText);
+          if (!guarded) {
+            context.report({ node, messageId: 'unguarded', data: { name: node.right.name } });
+          }
+        }
+      },
+    };
+  },
+};
+
+const nestedLoopPerf = {
+  meta: {
+    type: 'suggestion',
+    schema: [],
+    messages: {
+      nested: 'Nested loop or linear `.{{kind}}()` scan inside a loop can become O(n²) on larger inputs.',
+    },
+  },
+  create(context) {
+    let depth = 0;
+    const enter = (node) => {
+      if (depth > 0) context.report({ node, messageId: 'nested', data: { kind: 'loop' } });
+      depth += 1;
+    };
+    const exit = () => {
+      depth = Math.max(0, depth - 1);
+    };
+    return {
+      ForStatement: enter,
+      'ForStatement:exit': exit,
+      ForOfStatement: enter,
+      'ForOfStatement:exit': exit,
+      ForInStatement: enter,
+      'ForInStatement:exit': exit,
+      WhileStatement: enter,
+      'WhileStatement:exit': exit,
+      CallExpression(node) {
+        if (depth === 0) return;
+        const c = node.callee;
+        if (c.type === 'MemberExpression' && !c.computed && (c.property.name === 'includes' || c.property.name === 'indexOf')) {
+          context.report({ node: c.property, messageId: 'nested', data: { kind: c.property.name } });
+        }
+      },
+    };
+  },
+};
+
+const PLUGIN = {
+  rules: {
+    'possible-null': possibleNull,
+    'missing-await': missingAwait,
+    'async-foreach': asyncForEach,
+    'off-by-one': offByOne,
+    'hardcoded-secret': hardcodedSecret,
+    'unsafe-dom': unsafeDom,
+    'infinite-recursion': infiniteRecursion,
+    'division-by-zero': divisionByZero,
+    'nested-loop-perf': nestedLoopPerf,
+  },
+};
 
 // ---------- analysis ----------
 const TYPEOF_VALUES = ['undefined', 'object', 'boolean', 'number', 'string', 'function', 'symbol', 'bigint'];

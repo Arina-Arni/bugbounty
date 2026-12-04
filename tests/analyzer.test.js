@@ -146,3 +146,66 @@ test('line diff and unified patch', () => {
   assert.match(patch, /^--- a\/x\.js\n\+\+\+ b\/x\.js\n@@ -1,3 \+1,3 @@\n a\n-b\n\+B\n c\n$/);
   assert.equal(unifiedPatch('same', 'same'), '');
 });
+
+import { detectLanguage } from '../src/analyzer/detect.js';
+import { explainFinding } from '../src/analyzer/mentor.js';
+import { computeHealthDashboard, generateTestCases, simulateBugImpacts, DETECTIVE_CASES, getRankInfo } from '../src/analyzer/features.js';
+
+const cpp = (code, settings) => analyze({ language: 'cpp', code, settings });
+
+test('language auto-detection detects JS, Python, and C++', () => {
+  assert.equal(detectLanguage('', 'main.cpp').language, 'cpp');
+  assert.equal(detectLanguage('', 'app.py').language, 'python');
+  assert.equal(detectLanguage('#include <iostream>\nint main() { std::cout << 1; }').language, 'cpp');
+  assert.equal(detectLanguage('def greet(name):\n    print(name)\n    return None').language, 'python');
+  assert.equal(detectLanguage('const x = items.map((i) => i.price);\nconsole.log(x);').language, 'javascript');
+});
+
+test('C++ analyzer detects null deref, off-by-one, strcpy, uninit var, and endl in loop', () => {
+  const findings = cpp(SAMPLES[3].code);
+  const ids = rulesOf(findings);
+  assert.ok(ids.includes('cpp/null-deref'));
+  assert.ok(ids.includes('cpp/off-by-one'));
+  assert.ok(ids.includes('cpp/unsafe-cstr'));
+  assert.ok(ids.includes('cpp/uninit-var'));
+  assert.ok(ids.includes('cpp/endl-in-loop'));
+  assert.ok(ids.includes('cpp/assign-in-cond'));
+});
+
+test('JS intelligent categories detect security, off-by-one, and division by zero', () => {
+  const code = `const apiKey = "sk_live_secret_987654";\nfunction f(arr, b) {\n  for (let i = 0; i <= arr.length; i++) { arr[i] = 10 / b; }\n}\n`;
+  const ids = rulesOf(js(code));
+  assert.ok(ids.includes('bugbounty/hardcoded-secret'));
+  assert.ok(ids.includes('bugbounty/off-by-one'));
+  assert.ok(ids.includes('bugbounty/division-by-zero'));
+});
+
+test('AI Mentor supports Bangla and English at Beginner and Professional levels', () => {
+  const f = js(`let numbers = [10, 20, 30];\nfor (let i = 0; i <= numbers.length; i++) { console.log(numbers[i]); }`).find(
+    (x) => x.ruleId === 'bugbounty/off-by-one',
+  );
+  const bnBeg = explainFinding(f, { lang: 'bn', level: 'beginner' });
+  const enPro = explainFinding(f, { lang: 'en', level: 'professional' });
+  assert.match(bnBeg.why, /Array/);
+  assert.ok(bnBeg.prevent && bnBeg.clue1 && bnBeg.clue2);
+  assert.ok(enPro.why && enPro.how && enPro.prevent);
+});
+
+test('Health Dashboard, Test Case Generator, Impact Simulator, and Detective Case #001 work', () => {
+  const divCode = `function divide(a, b) { return a / b; }`;
+  const findings = js(divCode);
+  const health = computeHealthDashboard(findings, divCode);
+  assert.equal(health.pillars.length, 4);
+  assert.match(health.disclaimer, /not a verified security certification/);
+
+  const tcs = generateTestCases(divCode, 'javascript', findings);
+  assert.ok(tcs.some((t) => t.input.includes('10, 0') && t.outcome === 'Fail'));
+
+  const impacts = simulateBugImpacts(`if (balance > price) { purchase(); }`, []);
+  assert.ok(impacts.some((i) => i.id === 'sim-checkout'));
+
+  const case1 = DETECTIVE_CASES[0];
+  assert.equal(case1.verify(case1.buggyCode), false);
+  assert.equal(case1.verify(case1.solutionCode), true);
+  assert.equal(getRankInfo(750).level, 3);
+});

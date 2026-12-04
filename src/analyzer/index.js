@@ -2,17 +2,20 @@
 
 import { analyzeJavaScript } from './javascript.js';
 import { analyzePython } from './python.js';
+import { analyzeCpp } from './cpp.js';
 import { activeRules } from './rules.js';
 import { SEVERITY_ORDER, levenshtein, summarize, uid } from './common.js';
 
 export const LANGUAGES = [
   { id: 'javascript', label: 'JavaScript', file: 'snippet.js' },
   { id: 'python', label: 'Python', file: 'snippet.py' },
+  { id: 'cpp', label: 'C++', file: 'snippet.cpp' },
 ];
 
 export function analyze({ language, code, settings = {} }) {
   const rules = activeRules(language, settings);
-  const findings = language === 'python' ? analyzePython(code, rules) : analyzeJavaScript(code, rules);
+  const findings =
+    language === 'python' ? analyzePython(code, rules) : language === 'cpp' ? analyzeCpp(code, rules) : analyzeJavaScript(code, rules);
   return findings.sort(
     (a, b) => a.line - b.line || SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || a.column - b.column,
   );

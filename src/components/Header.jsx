@@ -1,7 +1,10 @@
-import { GitCompareArrows, History, Moon, ScanSearch, ShieldCheck, SlidersHorizontal, Sun } from 'lucide-react';
+import { Award, FlaskConical, GitCompareArrows, History, Languages, Moon, ScanSearch, SearchCheck, ShieldCheck, SlidersHorizontal, Sun } from 'lucide-react';
+import { getRankInfo } from '../analyzer/features.js';
 
 const LINKS = [
   { page: 'review', href: '#/review', label: 'Review', icon: ScanSearch },
+  { page: 'detective', href: '#/detective', label: 'Detective', icon: SearchCheck },
+  { page: 'simulator', href: '#/simulator', label: 'Simulator', icon: FlaskConical },
   { page: 'compare', href: '#/compare', label: 'Compare', icon: GitCompareArrows },
   { page: 'history', href: '#/history', label: 'History', icon: History },
   { page: 'rules', href: '#/rules', label: 'Rules', icon: SlidersHorizontal },
@@ -26,8 +29,10 @@ export function Logo({ size = 30 }) {
   );
 }
 
-export default function Header({ page, historyCount, reviewHref, theme, onToggleTheme }) {
+export default function Header({ page, historyCount, reviewHref, theme, onToggleTheme, mentor, onToggleLang, profile }) {
   const light = theme === 'light';
+  const rank = getRankInfo(profile?.xp || 0);
+
   return (
     <header className="header">
       <a href="#/" className="brand" aria-label="BugBounty home">
@@ -46,6 +51,19 @@ export default function Header({ page, historyCount, reviewHref, theme, onToggle
         ))}
       </nav>
       <div className="header-right">
+        <a href="#/detective" className="xp-pill" title={`${rank.title} · Level ${rank.level} (${profile?.xp || 0} XP)`}>
+          <Award size={14} />
+          <span>Lv.{rank.level} · {profile?.xp || 0} XP</span>
+        </a>
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm lang-toggle-btn"
+          onClick={onToggleLang}
+          title="Switch AI Mentor language (English / বাংলা)"
+        >
+          <Languages size={14} />
+          <span>{mentor?.lang === 'bn' ? 'বাংলা' : 'EN'}</span>
+        </button>
         <button
           type="button"
           className="icon-btn theme-toggle"

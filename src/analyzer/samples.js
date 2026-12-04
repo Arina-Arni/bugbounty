@@ -101,6 +101,33 @@ def greet(user):
     return list
 `,
   },
+  {
+    id: 'cpp',
+    language: 'cpp',
+    name: 'C++ Order Processor',
+    blurb: 'Null pointer deref, off-by-one, strcpy overflow, endl in loop',
+    code: `// Process customer orders in C++
+#include <iostream>
+#include <vector>
+#include <cstring>
+using namespace std;
+
+void printOrders(vector<int> orders) {
+  int total;
+  int* ptr = nullptr;
+  if (orders.size() = 0) {
+    cout << *ptr << endl;
+  }
+  for (int i = 0; i <= orders.size(); i++) {
+    cout << orders[i] << endl;
+  }
+  double avg = 5 / 2;
+  char buf[16];
+  strcpy(buf, "customer_order_payload");
+  cout << total + avg << endl;
+}
+`,
+  },
 ];
 
 /** A partly fixed version of the cart sample, with one new bug, for the Compare page. */
@@ -169,8 +196,29 @@ def greet(user):
     return names
 `;
 
+export const CPP_COMPARE_AFTER = `// Process customer orders in C++
+#include <iostream>
+#include <vector>
+#include <string>
+
+void printOrders(const std::vector<int>& orders) {
+  int total = 0;
+  if (orders.size() == 0) {
+    return;
+  }
+  for (size_t i = 0; i < orders.size(); i++) {
+    std::cout << orders[i] << '\\n';
+    total += orders[i];
+  }
+  double avg = 5.0 / 2;
+  std::string buf = "customer_order_payload";
+  std::cout << total + avg << '\\n';
+}
+`;
+
 /** Before/after pairs for the Compare page, one per language. */
 export const COMPARE_EXAMPLES = {
   javascript: { before: SAMPLES[0].code, after: COMPARE_AFTER },
   python: { before: SAMPLES[2].code, after: PY_COMPARE_AFTER },
+  cpp: { before: SAMPLES[3].code, after: CPP_COMPARE_AFTER },
 };

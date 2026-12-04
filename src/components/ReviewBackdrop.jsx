@@ -152,6 +152,18 @@ export default function ReviewBackdrop() {
       if (reduced) draw(performance.now(), true);
     };
 
+    // Interactive button/page wave: clicking a button sends a soft ripple across the backdrop.
+    const onWave = (e) => {
+      const d = e.detail || {};
+      const now = performance.now();
+      if (now - lastWave < 180) return;
+      lastWave = now;
+      const x = typeof d.x === 'number' ? d.x : W / 2;
+      const y = typeof d.y === 'number' ? d.y : H / 2;
+      waves.push({ id: now, x, y, t: 0, kind: d.kind || 'scan' });
+      if (reduced) draw(performance.now(), true);
+    };
+
     function draw(now, still = false) {
       const dt = still ? 0 : Math.min(0.06, (now - last) / 1000);
       last = now;
@@ -351,6 +363,7 @@ export default function ReviewBackdrop() {
     const mo = new MutationObserver(() => reduced && draw(performance.now(), true));
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     window.addEventListener('bb:analyzed', onAnalyzed);
+    window.addEventListener('bb:wave', onWave);
     if (reduced) draw(performance.now(), true);
     else raf = requestAnimationFrame(loop);
     return () => {
@@ -358,6 +371,7 @@ export default function ReviewBackdrop() {
       mo.disconnect();
       window.removeEventListener('resize', resize);
       window.removeEventListener('bb:analyzed', onAnalyzed);
+      window.removeEventListener('bb:wave', onWave);
     };
   }, []);
 

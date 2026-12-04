@@ -1,11 +1,11 @@
-// Tiny hash router: #/ (home), #/review, #/review/:id, #/compare, #/history, #/rules.
+// Tiny hash router: #/ (home), #/review, #/review/:id, #/detective, #/simulator, #/compare, #/history, #/rules.
 // Hash routing needs no server config, so the app works on any static host.
 import { useEffect, useState } from 'react';
 
 function parse(hash) {
   const parts = hash.replace(/^#/, '').split('/').filter(Boolean);
   if (parts[0] === 'review') return { page: 'review', id: parts[1] || null };
-  if (['compare', 'history', 'rules'].includes(parts[0])) return { page: parts[0] };
+  if (['detective', 'simulator', 'compare', 'history', 'rules'].includes(parts[0])) return { page: parts[0] };
   return { page: 'home' };
 }
 

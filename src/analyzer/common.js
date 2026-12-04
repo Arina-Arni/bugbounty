@@ -67,6 +67,7 @@ export function makeFinding(rule, data, code) {
     endColumn: data.endColumn ?? (data.column ?? 1) + 1,
     why: rule.why,
     how: rule.how,
+    prevent: rule.prevent,
     question: rule.question,
     fix,
     preview: fix ? previewFix(code, fix) : null,

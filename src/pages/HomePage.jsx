@@ -1,13 +1,17 @@
-import { ArrowRight, BookOpen, CircleAlert, GitCompareArrows, Lock, MessageCircleQuestion, ShieldCheck, SlidersHorizontal, Sparkles, TriangleAlert, Wand2 } from 'lucide-react';
+import { ArrowRight, Award, BookOpen, CircleAlert, FlaskConical, GitCompareArrows, Languages, Lock, MessageCircleQuestion, SearchCheck, ShieldCheck, SlidersHorizontal, Sparkles, TestTube2, TriangleAlert, Wand2 } from 'lucide-react';
 import { useState } from 'react';
 import { SAMPLES } from '../analyzer/samples.js';
 import NeuralBrain from '../components/NeuralBrain.jsx';
 
 const FEATURES = [
-  { icon: BookOpen, title: 'Explains every finding', text: 'Each issue comes with why it matters, how to fix it, and a debugging question, not just a rule name.' },
-  { icon: Wand2, title: 'Safe one-click fixes', text: 'See the exact patch before you apply it. Copy it as a diff, or apply all safe fixes at once, with undo.' },
-  { icon: GitCompareArrows, title: 'Compare two versions', text: 'Paste before and after. See which bugs your change fixed, which it introduced, and which remain.' },
-  { icon: SlidersHorizontal, title: 'Your rules', text: 'JavaScript and Python. Turn checks on or off and set how serious each one is.' },
+  { icon: SearchCheck, title: 'Detective Mode', text: 'Instead of spoiling the answer, follow progressive clues to solve mysteries like Case #001 yourself.' },
+  { icon: FlaskConical, title: 'Bug Impact Simulator', text: 'See how a small bug like `balance > price` breaks real e-commerce checkouts and customer trust.' },
+  { icon: Languages, title: 'Bangla & English Mentor', text: 'Switch between Beginner & Pro explanations in English or সহজ বাংলা, plus how to avoid each bug next time.' },
+  { icon: TestTube2, title: 'Test Cases & Health Score', text: 'Transparent Security, Reliability, Performance & Readability scores plus static generated test cases.' },
+  { icon: BookOpen, title: 'Smart 3-Language Editor', text: 'JavaScript, Python, and C++ with file upload, language auto-detection, and live line highlights.' },
+  { icon: Wand2, title: 'One-Click Fix & Diff', text: 'Preview exact Before/After patches, apply safely with undo, and compare two versions side-by-side.' },
+  { icon: Award, title: 'XP, Ranks & Badges', text: 'Level up from Code Rookie to Security Sentinel by fixing real bugs and clearing Detective Cases.' },
+  { icon: SlidersHorizontal, title: '5-Category Intelligence', text: 'Critical Error, Logical Bug, Security Vulnerability, Performance Issue & Code Quality checks.' },
 ];
 
 const STEPS = [
@@ -46,20 +50,26 @@ export default function HomePage({ onSample }) {
         <NeuralBrain replay={replay} />
         <div className="hero-copy">
           <span className="eyebrow reveal" style={{ '--d': '0.05s' }}>
-            <Sparkles size={13} /> The code review detective
+            <Sparkles size={13} /> BugBounty — Interactive Debugging Mentor
           </span>
           <h1 className="reveal" style={{ '--d': '0.15s' }}>
-            Catch the bug <span className="grad">before your reviewer does.</span>
+            Don&apos;t just fix bugs. <span className="grad">Learn to hunt them.</span>
           </h1>
           <p className="lead reveal" style={{ '--d': '0.3s' }}>
-            BugBounty reviews a snippet in milliseconds and explains each problem like a patient senior developer: what is wrong, why it breaks, and how to fix it.
+            An AI-powered interactive debugging mentor for JavaScript, Python &amp; C++: detect bugs across 5 categories, solve Detective mysteries, simulate real-world business impact, and learn in English or বাংলা.
           </p>
           <div className="hero-cta reveal" style={{ '--d': '0.42s' }}>
             <a href="#/review" className="btn btn-primary btn-lg">
-              Start a review <ArrowRight size={17} />
+              Smart Code Editor <ArrowRight size={17} />
+            </a>
+            <a href="#/detective" className="btn btn-ghost btn-lg">
+              <SearchCheck size={17} /> Detective Mode
+            </a>
+            <a href="#/simulator" className="btn btn-ghost btn-lg">
+              <FlaskConical size={17} /> Impact Simulator
             </a>
             <button type="button" className="btn btn-ghost btn-lg" onClick={() => onSample(SAMPLES[0])}>
-              Try the demo snippet
+              Try demo snippet
             </button>
           </div>
           <div className="hero-trust reveal" style={{ '--d': '0.55s' }}>

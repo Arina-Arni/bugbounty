@@ -182,6 +182,69 @@ export function analyzePython(code, rules) {
       add('py/print-debug', i, m[1].length, 5, 'A `print()` call is left in the code.');
     }
 
+    // Hardcoded secrets
+    const sec = withStrings[i].match(/\b([A-Za-z_]*(?:password|passwd|api_?key|secret|token|auth_?key)[A-Za-z_]*)\s*=\s*(["'])([^"']{6,})\2/i);
+    if (sec && !/^(?:your_|changeme|example|placeholder|xxx|\*+)/i.test(sec[3])) {
+      const col = withStrings[i].indexOf(sec[0]);
+      add('py/hardcoded-secret', i, col, sec[0].length, `Hardcoded credential \`${sec[1]}\` should be loaded from \`os.environ\` instead of source code.`);
+    }
+
+    // Unsafe exec / eval / os.system / pickle.loads / SQL string interpolation
+    const unsafe = l.match(/\b(eval|exec|os\.system|pickle\.loads)\s*\(/);
+    if (unsafe) {
+      add('py/unsafe-exec', i, unsafe.index, unsafe[1].length, `\`${unsafe[1]}()\` can execute untrusted code or OS commands.`);
+    }
+    if (/f["']\s*(?:SELECT|INSERT|UPDATE|DELETE)\b[^"']*\{/i.test(withStrings[i]) || /["']\s*(?:SELECT|INSERT|UPDATE|DELETE)\b[^"']*["']\s*\+/i.test(withStrings[i])) {
+      add('py/unsafe-exec', i, indentOf(l).length, Math.max(1, l.trim().length), 'Building SQL with string concatenation or f-strings risks SQL injection. Use parameterized queries.');
+    }
+
+    // Division by literal 0 or unguarded divisor parameter
+    const divZeroLit = l.match(/\/\/?\s*0(?![.\d])/);
+    if (divZeroLit) {
+      add('py/division-by-zero', i, divZeroLit.index, divZeroLit[0].length, 'Dividing by `0` raises `ZeroDivisionError`.');
+    }
+
+    // Performance: string += inside a loop
+    if (/^\s{4,}[A-Za-z_]\w*\s*\+=\s*["'f]/.test(withStrings[i])) {
+      const prevLoop = clean.slice(Math.max(0, i - 6), i).some((pl) => /^\s*(?:for|while)\b/.test(pl));
+      if (prevLoop) {
+        add('py/nested-loop-perf', i, indentOf(l).length, l.trim().length, 'Concatenating strings with `+=` inside a loop is O(n²); collect parts in a list and `"".join(...)`.');
+      }
+    }
+
+    // Infinite recursion check inside def
+    const defFn = l.match(/^(\s*)def\s+([A-Za-z_]\w*)\s*\(([^)]*)\)\s*(->[^:]*)?:/);
+    if (defFn) {
+      const fnIndent = defFn[1].length;
+      const fnName = defFn[2];
+      let hasGuard = false;
+      for (let k = i + 1; k < clean.length; k += 1) {
+        const nl = clean[k];
+        if (!nl.trim()) continue;
+        if (indentOf(nl).length <= fnIndent) break;
+        if (/^\s*if\b/.test(nl)) hasGuard = true;
+        const rec = nl.match(new RegExp(`\\b${fnName}\\s*\\(`));
+        if (rec && !hasGuard) {
+          add('py/infinite-recursion', k, rec.index, fnName.length + 1, `\`${fnName}()\` calls itself before any base-case \`if\` guard, risking \`RecursionError\`.`);
+          break;
+        }
+      }
+      // Also check unguarded division on a parameter in short helper functions
+      const params = defFn[3].split(',').map((p) => p.trim().split(/[:=]/)[0].trim()).filter(Boolean);
+      let checkedZero = false;
+      for (let k = i + 1; k < clean.length; k += 1) {
+        const nl = clean[k];
+        if (!nl.trim()) continue;
+        if (indentOf(nl).length <= fnIndent) break;
+        if (/\bif\b.*(?:==\s*0|!=\s*0|\bnot\b)/.test(nl)) checkedZero = true;
+        const div = nl.match(/\/\/?\s*([A-Za-z_]\w*)/);
+        if (div && params.includes(div[1]) && !checkedZero) {
+          add('py/division-by-zero', k, div.index, div[0].length, `Divisor \`${div[1]}\` is not checked for \`0\` before dividing, which raises \`ZeroDivisionError\` on \`0\`.`);
+          break;
+        }
+      }
+    }
+
     // Possible None from re.match / re.search / dict.get
     const assign = l.match(/^(\s*)(\w+)\s*=\s*(re\.(?:match|search|fullmatch)\(|[\w.]+\.get\()/);
     if (assign) {

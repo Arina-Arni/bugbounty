@@ -57,7 +57,9 @@ export default function HistoryPage({ reviews, removeReview, restoreReview, clea
                   <div className="hc-title">
                     <h3>{r.title}</h3>
                     <div className="hc-meta">
-                      <span className={`lang-chip lang-${r.language}`}>{r.language === 'python' ? 'Python' : 'JavaScript'}</span>
+                      <span className={`lang-chip lang-${r.language}`}>
+                        {r.language === 'cpp' ? 'C++' : r.language === 'python' ? 'Python' : 'JavaScript'}
+                      </span>
                       <span>{timeAgo(r.updatedAt)}</span>
                     </div>
                   </div>
