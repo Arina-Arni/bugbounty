@@ -1,7 +1,7 @@
 import { ArrowRight, BookOpen, CircleAlert, GitCompareArrows, Lock, MessageCircleQuestion, ShieldCheck, SlidersHorizontal, Sparkles, TriangleAlert, Wand2 } from 'lucide-react';
 import { useState } from 'react';
 import { SAMPLES } from '../analyzer/samples.js';
-import BrainAnimation from '../components/BrainAnimation.jsx';
+import NeuralBrain from '../components/NeuralBrain.jsx';
 
 const FEATURES = [
   { icon: BookOpen, title: 'Explains every finding', text: 'Each issue comes with why it matters, how to fix it, and a debugging question, not just a rule name.' },
@@ -42,6 +42,8 @@ export default function HomePage({ onSample }) {
   return (
     <div className="home">
       <section className="hero">
+        {/* Background: a glowing neural-network brain that assembles itself, then thinks. */}
+        <NeuralBrain replay={replay} />
         <div className="hero-copy">
           <span className="eyebrow reveal" style={{ '--d': '0.05s' }}>
             <Sparkles size={13} /> The code review detective
@@ -76,7 +78,6 @@ export default function HomePage({ onSample }) {
         {/* Intro animation: the code types in, a scan line sweeps over it, the buggy line lights up
             and the findings pop in. Click it to replay. Pure CSS; off when reduced motion is on. */}
         <div className="hero-visual" aria-hidden="true" key={replay} onClick={() => setReplay((n) => n + 1)} title="Click to replay">
-          <BrainAnimation className="hero-brain" style={{ '--start': '0.8s' }} />
           <div className="mock-editor">
             <div className="mock-bar">
               <i className="dot" />

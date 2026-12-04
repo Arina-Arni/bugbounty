@@ -29,7 +29,7 @@ Everything runs in your browser. Your code is never executed, never uploaded and
 | **Stretch:** diff-based review | **Compare** page: fixed, introduced and still-there findings, score before → after, and a line diff. Edited lines are matched, so a changed line is not counted as fixed + new. Examples for JavaScript and Python |
 | **Stretch:** copyable patch | *Copy patch* on every fixable finding, plus *Copy as patch* for all fixes and for the Compare diff (unified diff format) |
 | **Stretch:** another language / configurable rules | Python support, plus a **Rules** page to turn each check on or off and change its severity |
-| Extras | **Report** button copies the review as Markdown for a pull request comment; 0–100 health score and grade, history of saved reviews, live re-analysis as you type, prepared samples |
+| Extras | **Report** button copies the review as Markdown for a pull request comment; 0–100 health score and grade, history of saved reviews, live re-analysis as you type, prepared samples. Home has an animated hero: a glowing neural-network brain (Canvas 2D) assembles itself, signals run through it, and a bug neuron flashes red, then green. It pauses off screen and stays still with reduced motion |
 
 ## Data model
 

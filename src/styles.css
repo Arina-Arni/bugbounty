@@ -2487,34 +2487,57 @@ pre,
   }
 }
 
-/* placement: on Home, peeking out from behind the code editor */
-.hero-brain {
-  position: absolute;
-  top: -40px;
-  left: 50%;
-  width: 290px;
-  margin-left: -145px;
-  z-index: 0;
+/* ---------- Home hero: neural brain canvas behind everything ---------- */
+.page-home .main {
+  overflow-x: clip;
 }
+.hero {
+  position: relative;
+}
+.hero-canvas {
+  position: absolute;
+  top: -56px;
+  left: 50%;
+  width: 100vw;
+  height: calc(100% + 120px);
+  margin-left: -50vw;
+  z-index: 0;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent);
+  mask-image: linear-gradient(180deg, #000 72%, transparent);
+}
+.hero-copy,
+.hero-visual {
+  position: relative;
+  z-index: 1;
+}
+/* the editor sits under the brain, frosted so the network shows through */
 .hero-visual .mock-editor {
   position: relative;
   z-index: 1;
-  margin-top: 128px;
+  margin-top: 140px;
+  background: rgba(12, 14, 21, 0.74);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  backdrop-filter: blur(8px) saturate(140%);
+  animation: bbFade 0.7s ease-out 0.1s both;
+}
+.hero-visual .mock-bar {
+  background: rgba(20, 23, 34, 0.7);
 }
 .hero-visual .mock-card {
   z-index: 2;
 }
 .hero-visual {
-  min-height: 530px;
+  min-height: 545px;
 }
 .hero-visual .mock-card-err {
-  top: 302px;
+  top: 314px;
 }
 .hero-visual .mock-card-warn {
-  top: 376px;
+  top: 388px;
 }
 .hero-visual .mock-card-q {
-  top: 448px;
+  top: 460px;
 }
 /* on the Review start screen */
 .start-brain {
